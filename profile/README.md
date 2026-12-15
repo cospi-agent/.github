@@ -1,41 +1,87 @@
 # cospi-agent
 
-**个人数字员工 / super-agent 底座。** 让 agent 像员工一样领任务、干活、记账、可审计——参考 DeepSeek Harness 的 Super-agent 双层架构（Router/Worker + 事件驱动 + Effects 持久副作用 + 看门狗），以省 token 为第一目标。
+[English](#english) | [简体中文](#简体中文)
 
-## 它是什么
+---
+
+<a id="english"></a>
+
+## English
+
+**A Git-and-local-file-first Super-Agent foundation for individuals and teams.**
+
+cospi turns agents into auditable, permission-scoped digital employees—built on the **pi** worker runtime, **Mastra + Vercel AI SDK** front-desk Router, in-house **ModelGW**, and a single-writer transactional **Engine** (SQLite + Drizzle). Start in seconds on a laptop and scale smoothly to a team deployment with OIDC, budgets, approvals, and OTLP telemetry.
 
 ```
-对话/IM/webhook/cron ─► Router（对话层，只分派）
+Channels (thin adapters: WebApp / Feishu / QQ / Telegram / Slack / Custom Gateway)
+        │  signature verification, identity translation, delivery only
+        ▼
+   Router (front-desk dispatch + deterministic history folding)
         │
         ▼
-   Engine（单写者事务状态机：ticket 全生命周期）
+   Engine (SQLite + Drizzle state machine: tickets / approvals / effects / grants)
         │
         ▼
-   Supervisor ─► 执行体（本机 pi worker / L1 VM 沙箱 / L2 Cloudflare / 外部执行体 / 人）
+   Supervisor ─► Executors (L0 worktree / L1 quicksand VM / L2 Cloudflare / External)
         │
         ▼
-   ModelGW（token 计量唯一收口，多 provider 路由）
-   + 审计台账（谁、从哪、干了什么、花了多少、耗时多久）
+   ModelGW (multi-provider routing + principals/OIDC + budgets + OTLP + 5D ledger)
 ```
 
-- **全程可审计**：ticket / 会话树 / 域事件 / 用量台账逐行落库，agent-git 增量归档成 git 审计历史
-- **token 计量**：双口径台账（本地观测 + 对账层），按人 / 渠道 / 用途 / 模型分类
-- **插件生态**：权限声明硬闸 + 多源插件市场（官方与自建源并存），渠道即插件（console / 飞书 / QQ …）
-- **沙箱分级**：L0 同机 → L1 [quicksand](https://github.com/microsoft/quicksand) 硬件隔离 VM → L2 Cloudflare 一次性 Worker
-- **自我进化**：skill / 知识库走候选 → 重放验证 → diff 人批的闭环
+- **Thin channels, centralized execution**: Channels translate and deliver outputs without hiding business logic or calling models directly.
+- **Git as truth, credentials never leak**: Configs, skills, and grants live in Git; `.env`, MCP, and skills run normally while sensitive files and secrets are blocked/redacted across Git, MRs, backups, archives, and outputs.
+- **Two clean extension layers**: Daemon plugins with fail-closed `permissions` whitelists (`PluginHost`), plus per-ticket authorized pi runtime extensions (`pi_ext:<name>`).
+- **Ready for multi-device & hub-node collaboration**: Git declarations + per-node append-only JSONL facts (never syncing SQLite) and NAT-friendly async hub-node messaging via marketplace plugins.
 
-## 仓库
+### Repositories
+
+| Repository | Description |
+| --- | --- |
+| **[cospi](https://github.com/cospi-agent/cospi)** | Core monorepo (`core` / `modelgw` / `kernel` / `router` / `plugin` / `channel` / `cli` / `mcp` / `repofs` / `webview`) |
+| **[marketplace](https://github.com/cospi-agent/marketplace)** | Official plugin marketplace (`marketplace.json` + `sha256` verification): personal growth, team governance, channels, and multi-node plugins |
+| **[demo-oh-my-game](https://github.com/cospi-agent/demo-oh-my-game)** | Integration example: pull-based external executor + custom marketplace source |
+| **[dsh-superagent-prototype](https://github.com/cospi-agent/dsh-superagent-prototype)** | DeepSeek Harness architectural reference mirror |
+
+### Quick Start
+
+```bash
+npx @cospi/cli create my-agent
+cd my-agent && pnpm install
+cospi service start && cospi doctor
+```
+
+Docs: [cospi-agent.github.io/cospi](https://cospi-agent.github.io/cospi/) · [DESIGN.md](https://github.com/cospi-agent/cospi/blob/main/docs/DESIGN.md) · [Plugin Guide](https://github.com/cospi-agent/cospi/blob/main/docs/plugin-dev.md)
+
+---
+
+<a id="简体中文"></a>
+
+## 简体中文
+
+**以 Git 与本地文件为唯一真源的个人与团队数字员工（Super-Agent）底座。**
+
+让 Agent 像真正的团队成员一样领任务、干活、守权限、不泄密、记成本、可审计——基于 **pi** 执行内核、**Mastra + Vercel AI SDK** 前台 Router、自建 **ModelGW** 与单写者状态机 **Engine**（SQLite + Drizzle），从个人笔记本开箱即用，平滑演进到带 OIDC、分组最小权限、审批流与 OTLP 遥测的团队协作体系。
+
+- **执行集中于内核，渠道皆薄壳**：模型输出统一由内核承担，渠道只负责验签、身份翻译与消息投递，不藏业务逻辑、不私调模型。
+- **Git 即真源，凭据绝不外流**：配置、技能、权限清单全在仓库里版本化；`.env`、MCP、Skill 照常运行，敏感文件与明文凭据在 Git、MR、备份、归档与输出全链路自动拦截脱敏。
+- **双层扩展，权限硬闸**：daemon 侧通过 `PluginHost` 声明式权限白名单加载插件；worker 侧通过 `pi_ext` 逐票授权物化 pi 执行期扩展，支持 `required` 启动前 fail-closed。
+- **面向多机与主从协同**：数据同步走 Git 声明 + 按节点分片追加日志（永不同步 SQLite），主从任务下发与反向求助走 NAT 友好异步信封，通过插件按需装配。
+
+### 仓库地图
 
 | 仓库 | 说明 |
-|---|---|
-| [cospi](https://github.com/cospi-agent/cospi) | 主仓（monorepo）：core / modelgw / kernel / router / plugin / channel / cli / mcp / repofs / webview |
-| [marketplace](https://github.com/cospi-agent/marketplace) | 官方插件市场索引（`marketplace.json`） |
-| [demo-oh-my-game](https://github.com/cospi-agent/demo-oh-my-game) | 接入示例：外部执行体 + 自建市场源 |
-| [dsh-superagent-prototype](https://github.com/cospi-agent/dsh-superagent-prototype) | DeepSeek 开源原型镜像（架构参考） |
+| --- | --- |
+| **[cospi](https://github.com/cospi-agent/cospi)** | 核心主仓（monorepo）：`core` / `modelgw` / `kernel` / `router` / `plugin` / `channel` / `cli` / `mcp` / `repofs` / `webview` |
+| **[marketplace](https://github.com/cospi-agent/marketplace)** | 官方插件市场（`marketplace.json` + `sha256` 校验）：个人成长套件、团队治理套件、多平台渠道与多机协同插件 |
+| **[demo-oh-my-game](https://github.com/cospi-agent/demo-oh-my-game)** | 接入示例：外部拉取式执行体 + 自建插件市场源 |
+| **[dsh-superagent-prototype](https://github.com/cospi-agent/dsh-superagent-prototype)** | DeepSeek Harness 架构参考原型镜像 |
 
-## 入口
+### 快速起步
 
-- 文档站（能力矩阵 + 快速接入）：[cospi-agent.github.io/cospi](https://cospi-agent.github.io/cospi/)
-- 一条命令建仓起服务：`npx @cospi/cli create my-agent`
+```bash
+npx @cospi/cli create my-agent
+cd my-agent && pnpm install
+cospi service start && cospi doctor
+```
 
-> 状态：0.2.x 活跃开发中；契约层（CI 阻塞）已冻结，接口面按登记清单受控扩展。
+文档站：[cospi-agent.github.io/cospi](https://cospi-agent.github.io/cospi/) · [DESIGN.md](https://github.com/cospi-agent/cospi/blob/main/docs/DESIGN.md) · [插件开发指南](https://github.com/cospi-agent/cospi/blob/main/docs/plugin-dev.md)
